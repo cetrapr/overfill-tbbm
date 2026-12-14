@@ -1,0 +1,9 @@
+penyebab,jumlah,persen
+Salah rencana,1053,56.64335664335665
+Dipping terlewat,552,29.693383539537386
+Salah rencana + Dipping terlewat,201,10.812264658418504
+Tanpa human error (fisika/waktu aksi),34,1.828940290478752
+Dipping terlewat + Aksi gagal,7,0.37654653039268426
+Aksi gagal,6,0.32275416890801506
+Salah rencana + Aksi gagal,5,0.2689618074233459
+Salah rencana + Dipping terlewat + Aksi gagal,1,0.05379236148466918
