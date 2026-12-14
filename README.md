@@ -1,6 +1,6 @@
 # Model Probabilistik Overfill Tangki Timbun BBM pada Operasi Manual
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/USERNAME/overfill-tbbm-montecarlo/blob/main/Overfill_TBBM_Monte_Carlo.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cetrapr/overfill-tbbm/blob/main/Overfill_TBBM_Monte_Carlo.ipynb)
 
 **Tugas Pengganti UAS — Pemodelan Berbasis Python di Google Colab**
 Cetra Palupi Rengganis · Magister Manajemen Keselamatan Proses · Universitas Indonesia
