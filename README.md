@@ -5,7 +5,7 @@
 **Tugas Pengganti UAS — Pemodelan Berbasis Python di Google Colab**
 Cetra Palupi Rengganis · Magister Manajemen Keselamatan Proses · Universitas Indonesia
 
-Model **first-principle** (kurva pompa–sistem + neraca massa tangki) yang dikopel dengan **simulasi Monte Carlo keandalan operator** untuk menghitung probabilitas *overfill* tangki timbun di Terminal BBM yang dioperasikan secara manual (API STD 2350 Kategori 0: tanpa ATG, tanpa alarm level).
+Model **first-principle** (kurva pompa–sistem + neraca massa tangki) yang dikopel dengan **simulasi Monte Carlo keandalan operator** untuk menghitung probabilitas *overfill* tangki timbun di Terminal BBM yang dioperasikan secara manual (API STD 2350 Kategori 0: tanpa ATG, tanpa alarm level). Data kecelakaan nyata dari **Kaggle** (*Oil Pipeline Accidents, 2010–Present*, PHMSA) dipakai sebagai input model konsekuensi dan sebagai data validasi.
 
 ---
 
@@ -14,7 +14,7 @@ Model **first-principle** (kurva pompa–sistem + neraca massa tangki) yang diko
 2. [Pendekatan Pemodelan](#2-pendekatan-pemodelan)
 3. [Cara Menjalankan](#3-cara-menjalankan)
 4. [Struktur Repositori](#4-struktur-repositori)
-5. [Parameter Input](#5-parameter-input)
+5. [Parameter Input & Data Kaggle](#5-parameter-input--data-kaggle)
 6. [Hasil Utama](#6-hasil-utama)
 7. [Keterbatasan & Pengembangan](#7-keterbatasan--pengembangan)
 8. [Referensi](#8-referensi)
@@ -47,6 +47,7 @@ Model **first-principle** (kurva pompa–sistem + neraca massa tangki) yang diko
 | Keandalan manusia | HEP = NHEP × ΠPSF (struktur SPAR-H yang menjadi dasar Petro-HRA), 3 HFE: salah hitung *ullage*, *dipping* terlewat, aksi stop gagal |
 | Perilaku operator | Penjadwalan *dipping* adaptif (10–60 menit), keterlambatan acak, waktu aksi lognormal |
 | Ketidakpastian | Level awal, head pompa, resistansi pipa, galat baca *dip*, waktu aksi |
+| Data Kaggle | Rasio pemulihan cairan dari 69 kejadian *overfill* nyata di-*bootstrap* untuk menghitung volume hilang ke lingkungan; sebaran volume tumpahan nyata dipakai untuk validasi (ECDF) |
 | Statistik | Probabilitas dengan selang kepercayaan 95 % Wilson; sensitivitas korelasi Spearman; *common random numbers* antar skenario |
 
 Simulator ditulis **tervektorisasi dengan NumPy** (tanpa *loop* per sampel): 200.000 penerimaan selesai dalam < 1 detik.
@@ -58,12 +59,12 @@ Simulator ditulis **tervektorisasi dengan NumPy** (tanpa *loop* per sampel): 200
 2. Pilih menu **Runtime → Run all**.
 3. Seluruh notebook selesai dalam ±10 detik. Hasil tersimpan di folder `outputs/` (lihat panel *Files* di kiri Colab).
 
-Tidak perlu mengunggah file apa pun dan tidak perlu `pip install`: semua pustaka (`numpy`, `scipy`, `pandas`, `matplotlib`) sudah tersedia di Colab.
+Tidak perlu mengunggah file apa pun, tidak perlu `pip install`, dan tidak perlu API key Kaggle: data Kaggle sudah disimpan di `data/` dan dibaca otomatis dari repositori ini. Semua pustaka (`numpy`, `scipy`, `pandas`, `matplotlib`) sudah tersedia di Colab.
 
 **Lokal (opsional)**
 ```bash
-git clone https://github.com/USERNAME/overfill-tbbm-montecarlo.git
-cd overfill-tbbm-montecarlo
+git clone https://github.com/cetrapr/overfill-tbbm.git
+cd overfill-tbbm
 pip install -r requirements.txt
 jupyter notebook Overfill_TBBM_Monte_Carlo.ipynb
 ```
@@ -73,14 +74,16 @@ jupyter notebook Overfill_TBBM_Monte_Carlo.ipynb
 ## 4. Struktur Repositori
 
 ```
-overfill-tbbm-montecarlo/
+overfill-tbbm/
 ├── Overfill_TBBM_Monte_Carlo.ipynb   # notebook utama (sudah berisi output)
 ├── README.md                         # dokumen ini
 ├── requirements.txt                  # daftar pustaka
 ├── LICENSE                           # lisensi MIT
 ├── data/
+│   ├── kaggle_oil_pipeline_accidents.csv  # dataset Kaggle (PHMSA 2010-2017), 2.795 baris
 │   └── parameter_input.csv           # daftar parameter input kasus dasar
 └── outputs/                          # dibuat ulang otomatis saat notebook dijalankan
+    ├── 00_kaggle_kesalahan_operasi.png
     ├── 01_kurva_pompa_sistem.png
     ├── 02_verifikasi_analitik_numerik.png
     ├── 03_contoh_satu_penerimaan.png
@@ -89,6 +92,9 @@ overfill-tbbm-montecarlo/
     ├── 06_atribusi_penyebab.png
     ├── 07_sensitivitas_spearman.png
     ├── 08_perbandingan_skenario.png
+    ├── 09_validasi_volume_kaggle.png
+    ├── kaggle_overfill_terfilter.csv
+    ├── konsekuensi_dan_validasi.csv
     ├── parameter_input.csv
     ├── hep_per_profil.csv
     ├── atribusi_penyebab.csv
@@ -97,7 +103,7 @@ overfill-tbbm-montecarlo/
     └── sampel_hasil_kasus_dasar.csv   # 5.000 sampel acak dari hasil Monte Carlo
 ```
 
-## 5. Parameter Input
+## 5. Parameter Input & Data Kaggle
 
 Parameter didefinisikan di **Bagian 2** notebook (kelas `Tangki`, `Pompa`, `Operasi`) dan didokumentasikan di [`data/parameter_input.csv`](data/parameter_input.csv). Ringkasan kasus dasar:
 
@@ -112,7 +118,18 @@ Parameter didefinisikan di **Bagian 2** notebook (kelas `Tangki`, `Pompa`, `Oper
 | HEP kasus dasar | salah rencana 0,01 · *dipping* terlewat 0,02 · aksi gagal 0,002 |
 | Penerimaan per tahun | 50 per tangki |
 
-> ⚠️ Semua nilai adalah **ilustratif** untuk keperluan akademik. Ganti dengan data lapangan dan hasil penilaian PSF sebelum dipakai untuk keputusan.
+### Data Kaggle
+| Item | Keterangan |
+|---|---|
+| Dataset | *Oil Pipeline Accidents, 2010–Present*, U.S. Department of Transportation — https://www.kaggle.com/datasets/usdot/pipeline-accidents |
+| File di repo | [`data/kaggle_oil_pipeline_accidents.csv`](data/kaggle_oil_pipeline_accidents.csv) (2.795 kejadian × 48 kolom, data publik pemerintah AS) |
+| Penyaringan | `Cause Category = INCORRECT OPERATION` → sub-kategori `OVERFILL/OVERFLOW OF TANK/VESSEL/SUMP` (69 kejadian; 13 pada tangki timbun) |
+| Kolom yang dipakai | `Unintentional Release (Barrels)`, `Liquid Recovery (Barrels)`, `Pipeline Type`, `Liquid Type`, `Cause Category`, `Cause Subcategory` |
+| Peran dalam model | (1) justifikasi: *overfill* = 18 % kecelakaan akibat kesalahan operasi; (2) **input**: distribusi empiris rasio pemulihan untuk volume hilang ke lingkungan; (3) **validasi**: sebaran volume tumpahan nyata vs. model |
+
+![Data Kaggle](outputs/00_kaggle_kesalahan_operasi.png)
+
+> ⚠️ Semua nilai parameter tangki, pompa, dan operasi adalah **ilustratif** untuk keperluan akademik. Ganti dengan data lapangan dan hasil penilaian PSF sebelum dipakai untuk keputusan.
 
 ## 6. Hasil Utama
 
@@ -132,6 +149,10 @@ Parameter didefinisikan di **Bagian 2** notebook (kelas `Tangki`, `Pompa`, `Oper
 2. Kualitas faktor manusia sangat menentukan: kondisi PSF buruk menaikkan risiko ±13 kali.
 3. Alarm HH independen memberi reduksi terbesar (−88 %), **tetapi hanya bila posisinya memberi waktu respons cukup**. HH yang hanya 100 mm di bawah CH (±3 menit waktu respons) kehilangan sebagian besar manfaatnya, sejalan dengan prinsip waktu respons API 2350.
 
+4. **Data Kaggle:** dengan rasio pemulihan empiris (62 % kejadian nyata pulih 100 %), volume yang hilang ke lingkungan rata-rata ±20 m³ per kejadian *overfill*. Volume luapan model berada di rentang atas data tangki timbun nyata, sehingga model bersifat konservatif karena belum memodelkan deteksi luapan.
+
+![Validasi Kaggle](outputs/09_validasi_volume_kaggle.png)
+
 | Distribusi level puncak | Kontribusi penyebab |
 |---|---|
 | ![](outputs/05_histogram_level_puncak.png) | ![](outputs/06_atribusi_penyebab.png) |
@@ -142,7 +163,8 @@ Parameter didefinisikan di **Bagian 2** notebook (kelas `Tangki`, `Pompa`, `Oper
 - Parameter dan pengali PSF belum dikalibrasi dengan data lapangan.
 - Kegagalan operator antar ronde dianggap independen (belum ada model *dependency*).
 - Tidak memodelkan aliran keluar, *drain-in* pipa setelah valve ditutup, dan ekspansi termal.
-- Analisis berhenti pada kejadian *overfill* dan volume luapan; konsekuensi (dispersi uap, kebakaran) tidak dimodelkan.
+- Analisis berhenti pada volume luapan dan volume hilang; konsekuensi (dispersi uap, kebakaran) tidak dimodelkan.
+- Data Kaggle berasal dari fasilitas di AS dan mencakup *sump*/bejana kecil; dipakai sebagai pembanding orde besaran, bukan pengganti data TBBM lokal.
 
 **Pengembangan**
 - Kalibrasi PSF melalui tahap kualitatif Petro-HRA (analisis tugas, wawancara, observasi).
@@ -159,9 +181,10 @@ Parameter didefinisikan di **Bagian 2** notebook (kelas `Tangki`, `Pompa`, `Oper
 6. CCPS. (2001). *Layer of Protection Analysis: Simplified Process Risk Assessment*. AIChE.
 7. Karassik, I. J., Messina, J. P., Cooper, P., & Heald, C. C. (2008). *Pump Handbook* (4th ed.). McGraw-Hill.
 8. Rubinstein, R. Y., & Kroese, D. P. (2016). *Simulation and the Monte Carlo Method* (3rd ed.). Wiley.
-9. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *JASA*, 22(158), 209–212.
-10. Virtanen, P., et al. (2020). SciPy 1.0. *Nature Methods*, 17, 261–272.
-11. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
+9. U.S. Department of Transportation. (2017). *Oil Pipeline Accidents, 2010–Present* [Dataset]. Kaggle. https://www.kaggle.com/datasets/usdot/pipeline-accidents
+10. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *JASA*, 22(158), 209–212.
+11. Virtanen, P., et al. (2020). SciPy 1.0. *Nature Methods*, 17, 261–272.
+12. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
 
 ---
 *Lisensi: MIT — lihat [LICENSE](LICENSE).*
